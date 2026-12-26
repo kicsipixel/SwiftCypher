@@ -143,7 +143,7 @@ public struct SwiftCypherClient: Sendable {
       urlRequest.addValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
     }
 
-    urlRequest.httpBody = try JSONEncoder().encode(request)
+    urlRequest.httpBody = try request.encodedBody()
     let (data, response) = try await URLSession.shared.data(for: urlRequest)
 
     guard let httpResponse = response as? HTTPURLResponse else {

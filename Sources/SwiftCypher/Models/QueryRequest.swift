@@ -59,4 +59,13 @@ public struct QueryRequest: Encodable {
   private enum CodingKeys: String, CodingKey {
     case statement, parameters, includeCounters, impersonatedUser
   }
+
+  /// The HTTP body. Keys are sorted because the Query API requires `$type` before `_value` in typed
+  /// parameters, and `JSONEncoder` does not otherwise guarantee key order (with swift-foundation it varies).
+  /// `$` sorts before `_`, so `.sortedKeys` always puts `$type` first.
+  func encodedBody() throws -> Data {
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.sortedKeys]
+    return try encoder.encode(self)
+  }
 }

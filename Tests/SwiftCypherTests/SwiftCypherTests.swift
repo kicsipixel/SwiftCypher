@@ -123,3 +123,28 @@ struct SwiftCypherTests {
     }
   }
 }
+
+// MARK: - Request body encoding
+
+@Suite struct QueryRequestEncodingTests {
+  /// Neo4j's Query API rejects typed parameters (400 Request.Invalid) unless `$type` precedes `_value`.
+  @Test func typedParameterPutsTypeBeforeValue() throws {
+    let body = String(decoding: try QueryRequest(statement: "RETURN $id", parameters: ["id": .string("x")]).encodedBody(), as: UTF8.self)
+    let type = try #require(body.range(of: "\"$type\""))
+    let value = try #require(body.range(of: "\"_value\""))
+    #expect(type.lowerBound < value.lowerBound)
+  }
+
+  @Test func nestedTypedValuesPutTypeBeforeValue() throws {
+    let body = String(decoding: try QueryRequest(
+      statement: "RETURN $m",
+      parameters: ["m": .map(["a": .int(1), "b": .list([.bool(true), .string("s")])])]
+    ).encodedBody(), as: UTF8.self)
+    var searchStart = body.startIndex
+    while let value = body.range(of: "\"_value\"", range: searchStart..<body.endIndex) {
+      let type = try #require(body.range(of: "\"$type\"", options: .backwards, range: body.startIndex..<value.lowerBound))
+      #expect(type.lowerBound < value.lowerBound)
+      searchStart = value.upperBound
+    }
+  }
+}
